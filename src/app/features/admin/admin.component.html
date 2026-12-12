@@ -1,0 +1,441 @@
+<div class="admin-shell">
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar">
+    <div class="brand-box">
+      <div class="brand-badge">A</div>
+      <div>
+        <div class="brand-title">AdminPanel</div>
+        <div class="brand-sub">Management System</div>
+      </div>
+    </div>
+
+    <div class="menu-label">MAIN MENU</div>
+
+    <nav class="menu-list">
+      <button
+        type="button"
+        class="menu-item"
+        [class.active]="activeTab() === 'overview'"
+        (click)="setTab('overview')"
+      >
+        Overview
+      </button>
+      <button
+        type="button"
+        class="menu-item"
+        [class.active]="activeTab() === 'tasks'"
+        (click)="setTab('tasks')"
+      >
+        Task Management
+      </button>
+      <button
+        type="button"
+        class="menu-item"
+        [class.active]="activeTab() === 'users'"
+        (click)="setTab('users')"
+      >
+        User Management
+      </button>
+    </nav>
+
+    <button type="button" class="sidebar-logout" (click)="logout()">Logout</button>
+  </aside>
+
+  <!-- ============ CONTENT ============ -->
+  <main class="content">
+    <div class="top-bar">
+      <div>
+        <div class="breadcrumb">Pages / Admin · {{ pageTitle() }}</div>
+        <h1 class="page-title">{{ pageTitle() }}</h1>
+      </div>
+
+      <div class="admin-chip-group">
+        <span class="role-pill">● {{ currentUserRole() | uppercase }} · {{ currentUserName() }}</span>
+        <div class="avatar-circle">{{ avatarLetter() }}</div>
+      </div>
+    </div>
+
+    <!-- ================= OVERVIEW ================= -->
+    @if (activeTab() === 'overview') {
+      <section class="hero-banner">
+        <div class="hero-eyebrow">Administrator dashboard</div>
+        <h2 class="hero-title">Welcome back, {{ currentUserName() }}!</h2>
+        <p class="hero-text">Here's what's happening in your management system.</p>
+      </section>
+
+      <section class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total Tasks</div>
+          <div class="stat-value">{{ totalTasks() }}</div>
+          <div class="stat-hint">Tasks in the system</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Pending Tasks</div>
+          <div class="stat-value">{{ pendingTasks() }}</div>
+          <div class="stat-hint">Tasks waiting to be completed</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Done Tasks</div>
+          <div class="stat-value">{{ doneTasks() }}</div>
+          <div class="stat-hint">Completed tasks</div>
+        </div>
+      </section>
+    } @else if (activeTab() === 'tasks') {
+      <section class="card">
+        <div class="card-header-flex">
+          <div>
+            <h2 class="card-title">All Tasks</h2>
+            <p class="card-subtitle">
+              {{ totalTasks() }} total · {{ pendingTasks() }} Pending · {{ doneTasks() }} Done ·
+              {{ disabledTasks() }} Disabled
+            </p>
+          </div>
+
+          <div class="toolbar-buttons">
+            <button type="button" class="btn-primary" (click)="openNewTask()">New Task</button>
+            <button type="button" class="btn-secondary" (click)="summarizeTasks()">
+              Summarize with AI
+            </button>
+            <button type="button" class="btn-secondary" (click)="loadTasks()">Refresh</button>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <input
+            type="text"
+            class="search-input"
+            placeholder="Search tasks..."
+            [ngModel]="taskSearch()"
+            (ngModelChange)="taskSearch.set($event)"
+          />
+
+          <div class="filter-controls">
+            <div class="seg-group">
+              <button
+                type="button"
+                class="seg-btn"
+                [class.active]="taskStateFilter() === 'ALL'"
+                (click)="taskStateFilter.set('ALL')"
+              >
+                All
+              </button>
+              <button
+                type="button"
+                class="seg-btn"
+                [class.active]="taskStateFilter() === 'PENDING'"
+                (click)="taskStateFilter.set('PENDING')"
+              >
+                Pending
+              </button>
+              <button
+                type="button"
+                class="seg-btn"
+                [class.active]="taskStateFilter() === 'DONE'"
+                (click)="taskStateFilter.set('DONE')"
+              >
+                Done
+              </button>
+            </div>
+
+            <select
+              class="select-control"
+              [ngModel]="taskPriorityFilter()"
+              (ngModelChange)="taskPriorityFilter.set($event)"
+            >
+              <option value="ALL">All Priorities</option>
+              <option value="HIGH">High</option>
+              <option value="MEDIUM">Medium</option>
+              <option value="LOW">Low</option>
+            </select>
+
+            <select
+              class="select-control"
+              [ngModel]="taskUserFilter()"
+              (ngModelChange)="taskUserFilter.set($event)"
+            >
+              <option value="ALL">All Users</option>
+              @for (u of users(); track u.id) {
+                <option [value]="u.email">{{ u.name }}</option>
+              }
+            </select>
+
+            <select
+              class="select-control"
+              [ngModel]="taskStatusFilter()"
+              (ngModelChange)="taskStatusFilter.set($event)"
+            >
+              <option value="ALL">All States</option>
+              <option value="ACTIVE">Active</option>
+              <option value="DISABLED">Disabled</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Task</th>
+                <th>Assignee</th>
+                <th>Priority</th>
+                <th>Status</th>
+                <th>Due</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (task of filteredTasks(); track task.id) {
+                <tr>
+                  <td class="muted-id">#{{ task.id }}</td>
+                  <td class="strong-cell">{{ task.title }}</td>
+                  <td>
+                    <div class="strong-cell">{{ task.assigneeName }}</div>
+                    <div class="sub-cell">{{ task.assigneeEmail }}</div>
+                  </td>
+                  <td>
+                    <span
+                      class="priority-text"
+                      [class.high]="task.priority === 'High'"
+                      [class.medium]="task.priority === 'Medium'"
+                      [class.low]="task.priority === 'Low'"
+                    >
+                      {{ task.priority }}
+                    </span>
+                  </td>
+                  <td>{{ task.status }}</td>
+                  <td>{{ task.dueDate || '—' }}</td>
+                  <td>
+                    <div class="row-actions">
+                      <button
+                        type="button"
+                        class="btn-row-primary"
+                        [disabled]="task.status === 'Done'"
+                        (click)="markTaskDone(task)"
+                      >
+                        Mark Done
+                      </button>
+                      <button type="button" class="btn-row-secondary" (click)="openEditTask(task)">
+                        Edit
+                      </button>
+                      <button type="button" class="btn-row-danger" (click)="toggleTaskDisable(task)">
+                        {{ task.status === 'Disabled' ? 'Enable' : 'Disable' }}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="7" class="empty-row">No tasks found.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    } @else {
+      <section class="card">
+        <div class="card-header-flex">
+          <div>
+            <h2 class="card-title">Directory &amp; Role Controls</h2>
+            <p class="card-subtitle">
+              {{ totalUsers() }} total · {{ adminCount() }} Admin · {{ disabledUsersCount() }} Disabled
+            </p>
+          </div>
+
+          <div class="toolbar-buttons">
+            <button type="button" class="btn-primary" (click)="openAddUser()">Add User</button>
+            <button type="button" class="btn-secondary" (click)="loadUsers()">Refresh List</button>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <input
+            type="text"
+            class="search-input"
+            placeholder="Search by name or email..."
+            [ngModel]="userSearch()"
+            (ngModelChange)="userSearch.set($event)"
+          />
+
+          <div class="seg-group">
+            <button type="button" class="seg-btn" [class.active]="userSegment() === 'ALL'" (click)="setUserSegment('ALL')">All</button>
+            <button type="button" class="seg-btn" [class.active]="userSegment() === 'ADMINS'" (click)="setUserSegment('ADMINS')">Admins</button>
+            <button type="button" class="seg-btn" [class.active]="userSegment() === 'USERS'" (click)="setUserSegment('USERS')">Users</button>
+            <button type="button" class="seg-btn" [class.active]="userSegment() === 'DISABLED'" (click)="setUserSegment('DISABLED')">Disabled</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>User</th>
+                <th>Status</th>
+                <th>Role</th>
+                <th>Joined</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (u of filteredUsers(); track u.id) {
+                <tr>
+                  <td class="muted-id">#{{ u.id }}</td>
+                  <td>
+                    <span class="strong-cell">{{ u.name }}</span>
+                    @if (isCurrentUser(u)) {
+                      <span class="you-tag"> (You)</span>
+                    }
+                    <div class="sub-cell">{{ u.email }}</div>
+                  </td>
+                  <td>
+                    @if (u.verified) {
+                      <span class="verified-text">Verified</span> ·
+                    }
+                    <span [class.active-text]="u.active" [class.disabled-text]="!u.active">
+                      {{ u.active ? 'Active' : 'Disabled' }}
+                    </span>
+                  </td>
+                  <td>
+                    <select
+                      class="role-select"
+                      [disabled]="isCurrentUser(u)"
+                      [ngModel]="u.role"
+                      (ngModelChange)="changeUserRole(u, $event)"
+                    >
+                      <option value="User">User</option>
+                      <option value="Admin">Admin</option>
+                    </select>
+                  </td>
+                  <td>{{ u.joinedAt }}</td>
+                  <td>
+                    @if (isCurrentUser(u)) {
+                      <span class="protected-text">Protected</span>
+                    } @else {
+                      <button type="button" class="btn-row-danger" (click)="toggleUserActive(u)">
+                        {{ u.active ? 'Disable' : 'Enable' }}
+                      </button>
+                    }
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6" class="empty-row">No users found.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  </main>
+</div>
+
+<!-- ============ ADD USER MODAL ============ -->
+@if (userModalOpen()) {
+  <div class="modal-backdrop" (click)="closeUserModal()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h3 class="modal-title">Add User</h3>
+
+      <label class="field">
+        <span>Name</span>
+        <input type="text" [(ngModel)]="newUser.name" placeholder="Full name" />
+      </label>
+      <label class="field">
+        <span>Email</span>
+        <input type="email" [(ngModel)]="newUser.email" placeholder="name@example.com" />
+      </label>
+      <label class="field">
+        <span>Password</span>
+        <input type="password" [(ngModel)]="newUser.password" placeholder="At least 6 characters" />
+      </label>
+      <label class="field">
+        <span>Role</span>
+        <select [(ngModel)]="newUser.role">
+          <option value="User">User</option>
+          <option value="Admin">Admin</option>
+        </select>
+      </label>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" (click)="closeUserModal()">Cancel</button>
+        <button type="button" class="btn-primary" [disabled]="savingUser()" (click)="createUser()">
+          {{ savingUser() ? 'Saving…' : 'Add User' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ============ TASK MODAL (NEW / EDIT) ============ -->
+@if (taskModalOpen()) {
+  <div class="modal-backdrop" (click)="closeTaskModal()">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h3 class="modal-title">{{ editingTaskId !== null ? 'Edit Task' : 'New Task' }}</h3>
+
+      <label class="field">
+        <span>Title</span>
+        <input type="text" [(ngModel)]="taskForm.title" placeholder="Task title" />
+      </label>
+      <label class="field">
+        <span>Description</span>
+        <textarea rows="3" [(ngModel)]="taskForm.description" placeholder="Optional details"></textarea>
+      </label>
+
+      <div class="field-row">
+        <label class="field">
+          <span>Priority</span>
+          <select [(ngModel)]="taskForm.priority">
+            <option value="HIGH">High</option>
+            <option value="MEDIUM">Medium</option>
+            <option value="LOW">Low</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Due date</span>
+          <input type="date" [(ngModel)]="taskForm.dueDate" />
+        </label>
+      </div>
+
+      <label class="field">
+        <span>Assignee</span>
+        <select [(ngModel)]="taskForm.assigneeId">
+          <option value="">Unassigned (me)</option>
+          @for (u of users(); track u.id) {
+            <option [value]="u.id">{{ u.name }} ({{ u.email }})</option>
+          }
+        </select>
+      </label>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" (click)="closeTaskModal()">Cancel</button>
+        <button type="button" class="btn-primary" [disabled]="savingTask()" (click)="saveTask()">
+          {{ savingTask() ? 'Saving…' : editingTaskId !== null ? 'Save changes' : 'Create task' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ============ SUMMARY MODAL ============ -->
+@if (summaryOpen()) {
+  <div class="modal-backdrop" (click)="summaryOpen.set(false)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h3 class="modal-title">Task summary</h3>
+      <ul class="summary-list">
+        @for (line of summaryLines(); track $index) {
+          <li>{{ line }}</li>
+        }
+      </ul>
+      <div class="modal-actions">
+        <button type="button" class="btn-primary" (click)="summaryOpen.set(false)">Close</button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ============ TOAST ============ -->
+@if (toast(); as t) {
+  <div class="toast" [class.err]="t.type === 'err'">{{ t.text }}</div>
+}

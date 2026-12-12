@@ -1,0 +1,211 @@
+<div class="admin-shell">
+  <aside class="sidebar">
+    <div class="brand-box">
+      <div class="brand-badge">U</div>
+      <div>
+        <div class="brand-title">UserPanel</div>
+        <div class="brand-sub">Management System</div>
+      </div>
+    </div>
+
+    <div class="menu-label">MAIN MENU</div>
+
+    <nav class="menu-list">
+      <button type="button" class="menu-item" [class.active]="activeTab() === 'overview'" (click)="setTab('overview')">
+        Overview
+      </button>
+      <button type="button" class="menu-item" [class.active]="activeTab() === 'tasks'" (click)="setTab('tasks')">
+        My Tasks
+      </button>
+    </nav>
+
+    <button type="button" class="sidebar-logout" (click)="logout()">Logout</button>
+  </aside>
+
+  <main class="content">
+    <div class="top-bar">
+      <div>
+        <div class="breadcrumb">Pages / User · {{ pageTitle() }}</div>
+        <h1 class="page-title">{{ pageTitle() }}</h1>
+      </div>
+
+      <div class="admin-chip-group">
+        <span class="role-pill">● {{ currentUserRole() | uppercase }} · {{ currentUserName() }}</span>
+        <div class="avatar-circle">{{ avatarLetter() }}</div>
+      </div>
+    </div>
+
+    @if (activeTab() === 'overview') {
+      <section class="hero-banner">
+        <div class="hero-eyebrow">User dashboard</div>
+        <h2 class="hero-title">Welcome back, {{ currentUserName() }}!</h2>
+        <p class="hero-text">Here's what's happening with your tasks.</p>
+      </section>
+
+      <section class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-label">My Tasks</div>
+          <div class="stat-value">{{ totalTasks() }}</div>
+          <div class="stat-hint">Tasks in your list</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Pending Tasks</div>
+          <div class="stat-value">{{ pendingTasks() }}</div>
+          <div class="stat-hint">Tasks waiting to be completed</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Done Tasks</div>
+          <div class="stat-value">{{ doneTasks() }}</div>
+          <div class="stat-hint">Completed tasks</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h3 class="subcard-title">Your Account</h3>
+        <p class="meta-line">You are logged in as <strong>{{ currentUserEmail() }}</strong></p>
+        <p class="meta-line">Role: <strong>{{ currentUserRole() }}</strong></p>
+        @if (accountCreated()) {
+          <p class="meta-line">Account created: {{ accountCreated() }}</p>
+        }
+        <div class="action-row">
+          <button type="button" class="btn-primary" (click)="setTab('tasks')">Open Tasks</button>
+          <button type="button" class="btn-secondary" (click)="verifySession()">Verify Session (/api/auth/me)</button>
+        </div>
+      </section>
+    } @else {
+      <section class="card">
+        <div class="card-header-flex">
+          <div>
+            <h2 class="card-title">My Tasks</h2>
+            <p class="card-subtitle">
+              {{ totalTasks() }} total · {{ pendingTasks() }} Pending · {{ doneTasks() }} Done ·
+              {{ disabledTasks() }} Disabled
+            </p>
+          </div>
+          <div class="toolbar-buttons">
+            <button type="button" class="btn-primary" (click)="openNewTask()">New Task</button>
+            <button type="button" class="btn-secondary" (click)="summarizeTasks()">Summarize with AI</button>
+            <button type="button" class="btn-secondary" (click)="loadTasks()">Refresh</button>
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <input type="text" class="search-input" placeholder="Search tasks..."
+            [ngModel]="taskSearch()" (ngModelChange)="taskSearch.set($event)" />
+
+          <div class="filter-controls">
+            <div class="seg-group">
+              <button type="button" class="seg-btn" [class.active]="taskStateFilter() === 'ALL'" (click)="taskStateFilter.set('ALL')">All</button>
+              <button type="button" class="seg-btn" [class.active]="taskStateFilter() === 'PENDING'" (click)="taskStateFilter.set('PENDING')">Pending</button>
+              <button type="button" class="seg-btn" [class.active]="taskStateFilter() === 'DONE'" (click)="taskStateFilter.set('DONE')">Done</button>
+            </div>
+
+            <select class="select-control" [ngModel]="taskPriorityFilter()" (ngModelChange)="taskPriorityFilter.set($event)">
+              <option value="ALL">All Priorities</option>
+              <option value="HIGH">High</option>
+              <option value="MEDIUM">Medium</option>
+              <option value="LOW">Low</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Task</th>
+                <th>Priority</th>
+                <th>Status</th>
+                <th>Due</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (task of filteredTasks(); track task.id) {
+                <tr>
+                  <td class="muted-id">#{{ task.id }}</td>
+                  <td class="strong-cell">{{ task.title }}</td>
+                  <td>
+                    <span class="priority-text" [class.high]="task.priority === 'High'"
+                      [class.medium]="task.priority === 'Medium'" [class.low]="task.priority === 'Low'">
+                      {{ task.priority }}
+                    </span>
+                  </td>
+                  <td>{{ task.status }}</td>
+                  <td>{{ task.dueDate || '—' }}</td>
+                  <td>
+                    <div class="row-actions">
+                      <button type="button" class="btn-row-primary" [disabled]="task.status === 'Done'" (click)="markTaskDone(task)">Mark Done</button>
+                      <button type="button" class="btn-row-secondary" (click)="openEditTask(task)">Edit</button>
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="6" class="empty-row">No tasks found.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  </main>
+</div>
+
+@if (taskModalOpen()) {
+  <div class="modal-backdrop" (click)="closeTaskModal()">
+    <form class="modal" (ngSubmit)="saveTask()" (click)="$event.stopPropagation()">
+      <h3 class="modal-title">{{ editingTaskId !== null ? 'Edit Task' : 'New Task' }}</h3>
+
+      <label class="field">
+        <span>Title</span>
+        <input type="text" name="title" [(ngModel)]="taskForm.title" placeholder="Task title" />
+      </label>
+      <label class="field">
+        <span>Description</span>
+        <textarea rows="3" name="description" [(ngModel)]="taskForm.description" placeholder="Optional details"></textarea>
+      </label>
+      <div class="field-row">
+        <label class="field">
+          <span>Priority</span>
+          <select name="priority" [(ngModel)]="taskForm.priority">
+            <option value="HIGH">High</option>
+            <option value="MEDIUM">Medium</option>
+            <option value="LOW">Low</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Due date</span>
+          <input type="date" name="dueDate" [(ngModel)]="taskForm.dueDate" />
+        </label>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-secondary" (click)="closeTaskModal()">Cancel</button>
+        <button type="submit" class="btn-primary" [disabled]="savingTask()">
+          {{ savingTask() ? 'Saving…' : editingTaskId !== null ? 'Save changes' : 'Create task' }}
+        </button>
+      </div>
+    </form>
+  </div>
+}
+
+@if (summaryOpen()) {
+  <div class="modal-backdrop" (click)="summaryOpen.set(false)">
+    <div class="modal" (click)="$event.stopPropagation()">
+      <h3 class="modal-title">Task summary</h3>
+      <ul class="summary-list">
+        @for (line of summaryLines(); track $index) {
+          <li>{{ line }}</li>
+        }
+      </ul>
+      <div class="modal-actions">
+        <button type="button" class="btn-primary" (click)="summaryOpen.set(false)">Close</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (toast(); as t) {
+  <div class="toast" [class.err]="t.type === 'err'">{{ t.text }}</div>
+}
